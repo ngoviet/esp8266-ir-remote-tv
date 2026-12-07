@@ -1,4 +1,4 @@
-# Remote TV qua WiFi — mạch ESP8266MOD (ESP-12F, flash 4MB, MAC d8:bf:c0:0e:2b:dd).
+# Remote TV tầng 2 qua WiFi (HA: thiết bị "TV tầng 2", khu vực Tầng 2) — mạch ESP8266MOD (ESP-12F, flash 4MB, MAC d8:bf:c0:0e:2b:dd).
 # Chân đã dò thật ngày 07/12/2026:
 #   - LED phát IR (qua transistor S8050) → GPIO4  (nút "Phat GPIO4" tắt/bật được TV)
 #   - Mắt thu VS838                      → GPIO14 (11/11 lần nhận đều ở chân này)
