@@ -1,0 +1,122 @@
+# Remote TV qua WiFi — mạch ESP8266MOD (ESP-12F, flash 4MB, MAC d8:bf:c0:0e:2b:dd).
+# Chân đã dò thật ngày 07/12/2026:
+#   - LED phát IR (qua transistor S8050) → GPIO4  (nút "Phat GPIO4" tắt/bật được TV)
+#   - Mắt thu VS838                      → GPIO14 (11/11 lần nhận đều ở chân này)
+# Remote gốc dùng giao thức Samsung32, địa chỉ 0x70. Nút Nguồn = 0x707030CF.
+# Firmware gốc đã sao lưu: backup/goc-d8bfc00e2bdd-4MB.bin (nạp lại ở 0x0 để trả nguyên trạng).
+#
+# Học nút mới: chĩa remote gốc vào mắt thu, bấm nút; ô "Ma IR vua nhan" hiện mã
+# (cũng có trong log). Thêm nút vào danh sách button: bên dưới, hoặc gửi từ Home Assistant
+# bằng action esphome.remote_tv_gui_samsung với code: "0x707030CF".
+
+substitutions:
+  name: remote-tv
+  friendly_name: Remote TV
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: esp12e
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${name}-ap"
+    password: !secret ap_password
+
+captive_portal:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  actions:
+    # Gửi mã Samsung32 dạng chuỗi hex, vd "0x707030CF" (chuỗi để không tràn số nguyên 32-bit có dấu).
+    - action: gui_samsung
+      variables:
+        code: string
+      then:
+        - remote_transmitter.transmit_samsung:
+            data: !lambda 'return strtoull(code.c_str(), nullptr, 16);'
+    # Gửi mã Pronto (cho remote không giải được giao thức).
+    - action: gui_pronto
+      variables:
+        data: string
+      then:
+        - remote_transmitter.transmit_pronto:
+            data: !lambda 'return data;'
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+logger:
+  level: DEBUG
+
+web_server:
+  port: 80
+
+remote_transmitter:
+  id: ir_tx
+  pin: GPIO4
+  carrier_duty_percent: 50%
+
+remote_receiver:
+  id: ir_rx
+  pin: { number: GPIO14, inverted: true, mode: { input: true, pullup: true } }
+  # Cần bắt tín hiệu không giải được giao thức thì thêm "pronto" vào dump.
+  dump: [samsung, nec, lg, sony, rc5, rc6, panasonic, jvc]
+  idle: 25ms
+  on_samsung:
+    - text_sensor.template.publish:
+        id: ma_vua_nhan
+        state: !lambda 'char b[32]; snprintf(b, sizeof(b), "samsung 0x%08llX", (unsigned long long) x.data); return std::string(b);'
+  on_nec:
+    - text_sensor.template.publish:
+        id: ma_vua_nhan
+        state: !lambda 'char b[40]; snprintf(b, sizeof(b), "nec addr=0x%04X cmd=0x%04X", x.address, x.command); return std::string(b);'
+
+text_sensor:
+  - platform: template
+    id: ma_vua_nhan
+    name: "Ma IR vua nhan"
+    icon: mdi:remote
+  - platform: wifi_info
+    ip_address:
+      name: "IP"
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi"
+    update_interval: 60s
+
+button:
+  - platform: template
+    name: "Nguon"
+    icon: mdi:power
+    on_press:
+      - remote_transmitter.transmit_samsung: { data: 0x707030CF }
+  # 13:00 bấm riêng mỗi nút 3 lần: Tắt tiếng B04F (3/3), Nguồn vào F00F (3/3), Home 1EE1 (3/3).
+  # 13:03 bấm riêng nút VOL: VOL+ 28D7 (2/2), VOL- A857 (3/3). Remote không có nút kênh riêng.
+  - { platform: template, name: "Tang am", icon: mdi:volume-plus, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707028D7 } ] }
+  - { platform: template, name: "Giam am", icon: mdi:volume-minus, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070A857 } ] }
+  - { platform: template, name: "Tat tieng", icon: mdi:volume-off, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070B04F } ] }
+  - { platform: template, name: "Nguon vao", icon: mdi:import, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070F00F } ] }
+  - { platform: template, name: "Home", icon: mdi:home, on_press: [ remote_transmitter.transmit_samsung: { data: 0x70701EE1 } ] }
+  # 13:09 bấm riêng: Menu 8877 (2/2), nút rời với Home.
+  - { platform: template, name: "Menu", icon: mdi:menu, on_press: [ remote_transmitter.transmit_samsung: { data: 0x70708877 } ] }
+  # 12:57 bấm riêng: OK ra 629D (2/2).
+  - { platform: template, name: "OK", icon: mdi:checkbox-blank-circle-outline, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070629D } ] }
+  # 12:56 bấm riêng: Lên ra 42BD (2/2), Xuống ra C23D (3/3). Mã sau chỗ trượt lệch một vị trí.
+  - { platform: template, name: "Len", icon: mdi:chevron-up, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707042BD } ] }
+  - { platform: template, name: "Xuong", icon: mdi:chevron-down, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070C23D } ] }
+  # 26D9 = Quay lại (12:52 bấm riêng Quay lại, 2/2 lần ra mã này; lượt học thứ hai ghi nhầm là Phải).
+  # 12:54 bấm riêng: Trái ra 22DD (2/2 lần giải được), Phải ra A25D (3/3). Lượt học thứ hai
+  # trượt một nút ở phía trước, nên 22DD từng bị gắn nhầm là Xuống.
+  - { platform: template, name: "Quay lai", icon: mdi:arrow-u-left-top, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707026D9 } ] }
+  - { platform: template, name: "Trai", icon: mdi:chevron-left, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707022DD } ] }
+  - { platform: template, name: "Phai", icon: mdi:chevron-right, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070A25D } ] }
+  # 07F8 = YouTube (12:51 bấm riêng YouTube 3 lần đều ra mã này). 
+  - { platform: template, name: "YouTube", icon: mdi:youtube, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707007F8 } ] }
