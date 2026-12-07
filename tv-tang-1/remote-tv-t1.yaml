@@ -155,7 +155,7 @@ button:
   - { platform: template, name: "Quay lai", icon: mdi:arrow-u-left-top, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707026D9 } ] }
   - { platform: template, name: "Home", icon: mdi:home, on_press: [ remote_transmitter.transmit_samsung: { data: 0x70701EE1 } ] }
   - { platform: template, name: "Nguon vao", icon: mdi:import, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070F00F } ] }
-  # YouTube lấy từ bảng mã tầng 2 (07F8, học 3/3 lần ở tầng 2), chưa học lại trên remote tầng 1.
+  # 19:42 bấm YouTube trên remote tầng 1: 2/3 lần ra 07F8, trùng mã tầng 2.
   - { platform: template, name: "YouTube", icon: mdi:youtube, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707007F8 } ] }
   - platform: restart
     name: "Khoi dong lai"
