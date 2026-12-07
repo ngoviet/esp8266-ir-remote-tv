@@ -1,11 +1,13 @@
 # Remote TV tầng 1 qua WiFi — cùng loại mạch với TV tầng 2 (../esp8288-remoteTV/remote-tv.yaml):
 # ESP8266MOD (ESP-12F, flash 4MB), LED phát IR qua S8050, mắt thu VS838.
 # Chân lấy theo mạch tầng 2 (đã dò thật 07/12/2026): phát GPIO4, thu GPIO14 (nhãn in trên mạch bị ngược).
-# Nếu mạch tầng 1 khác loại thì dò lại chân trước khi tin hai dòng này.
+# Mạch: MAC f0:24:f9:d6:d3:1a, IP 192.168.20.28. Firmware gốc: backup/goc-f024f9d6d31a-4MB.bin (chỉ trên PC1).
 #
-# TV tầng 1 là Android/Google TV (HA: media_player.tang_1_tv_trong_phong_khach_2, androidtv_remote),
-# KHÔNG phải Samsung như tầng 2, nên chưa có mã nút nào: bản này là bản HỌC MÃ.
-#   1. Nạp, mở http://<IP>/ hoặc log.
+# TV tầng 1 là Android/Google TV (HA: media_player.tang_1_tv_trong_phong_khach_2, androidtv_remote).
+# Remote hồng ngoại của nó vẫn dùng giao thức Samsung32 địa chỉ 0x70: 19:36–19:38 ngày 07/12/2026
+# học 12 nút, mỗi nút bấm 3 lần đều ra cùng một mã (Nguồn 2/3), trùng bảng mã của tầng 2.
+# Học thêm nút:
+#   1. Mở http://192.168.20.28/ hoặc log.
 #   2. Chĩa remote gốc vào mắt thu, bấm từng nút 2–3 lần; ô "Ma IR vua nhan" hiện giao thức + mã.
 #   3. Mã ổn định qua các lần bấm thì thêm vào button: bên dưới theo đúng giao thức.
 #   Nút không giải được (ô không đổi, log chỉ có Pronto): thêm "pronto" vào dump, chép chuỗi
@@ -140,7 +142,18 @@ sensor:
     update_interval: 60s
 
 button:
-  # Chưa có mã: học từ remote gốc của TV tầng 1 rồi thêm nút ở đây, ví dụ (NEC):
-  # - { platform: template, name: "Nguon", icon: mdi:power, on_press: [ remote_transmitter.transmit_nec: { address: 0x0000, command: 0x0000 } ] }
+  # Học từ remote gốc TV tầng 1, 07/12/2026 19:36–19:38, mỗi nút bấm 3 lần.
+  - { platform: template, name: "Nguon", icon: mdi:power, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707030CF } ] }
+  - { platform: template, name: "Tang am", icon: mdi:volume-plus, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707028D7 } ] }
+  - { platform: template, name: "Giam am", icon: mdi:volume-minus, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070A857 } ] }
+  - { platform: template, name: "Tat tieng", icon: mdi:volume-off, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070B04F } ] }
+  - { platform: template, name: "Len", icon: mdi:chevron-up, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707042BD } ] }
+  - { platform: template, name: "Xuong", icon: mdi:chevron-down, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070C23D } ] }
+  - { platform: template, name: "Trai", icon: mdi:chevron-left, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707022DD } ] }
+  - { platform: template, name: "Phai", icon: mdi:chevron-right, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070A25D } ] }
+  - { platform: template, name: "OK", icon: mdi:checkbox-blank-circle-outline, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070629D } ] }
+  - { platform: template, name: "Quay lai", icon: mdi:arrow-u-left-top, on_press: [ remote_transmitter.transmit_samsung: { data: 0x707026D9 } ] }
+  - { platform: template, name: "Home", icon: mdi:home, on_press: [ remote_transmitter.transmit_samsung: { data: 0x70701EE1 } ] }
+  - { platform: template, name: "Nguon vao", icon: mdi:import, on_press: [ remote_transmitter.transmit_samsung: { data: 0x7070F00F } ] }
   - platform: restart
     name: "Khoi dong lai"
