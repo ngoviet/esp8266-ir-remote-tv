@@ -1,4 +1,4 @@
-# Remote TV tầng 1 qua WiFi — cùng loại mạch với TV tầng 2 (../esp8288-remoteTV/remote-tv.yaml):
+# Remote TV tầng 1 qua WiFi — cùng loại mạch với TV tầng 2 (../tv-tang-2/remote-tv.yaml):
 # ESP8266MOD (ESP-12F, flash 4MB), LED phát IR qua S8050, mắt thu VS838.
 # Chân lấy theo mạch tầng 2 (đã dò thật 07/12/2026): phát GPIO4, thu GPIO14 (nhãn in trên mạch bị ngược).
 # Mạch: MAC f0:24:f9:d6:d3:1a, IP 192.168.20.28. Firmware gốc: backup/goc-f024f9d6d31a-4MB.bin (chỉ trên PC1).

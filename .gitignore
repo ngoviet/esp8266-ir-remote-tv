@@ -1,0 +1,16 @@
+# ESPHome: bản build và mật khẩu thật chỉ nằm trên máy
+.esphome/
+**/secrets.yaml
+!**/secrets.yaml.example
+
+# Bản sao firmware gốc của mạch (4 MB mỗi tệp), chỉ giữ trên máy
+backup/
+*.bin
+*.elf
+
+# Ảnh chụp gốc từ điện thoại còn EXIF có toạ độ GPS; ảnh cho README nằm ở docs/ (đã xoá EXIF)
+/tv-tang-*/*.jpg
+
+__pycache__/
+Thumbs.db
+desktop.ini

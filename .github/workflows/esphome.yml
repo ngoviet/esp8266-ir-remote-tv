@@ -1,0 +1,66 @@
+name: ESPHome
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tv-tang-*/*.yaml"
+      - "tv-tang-*/secrets.yaml.example"
+      - .github/workflows/esphome.yml
+      - .github/scripts/secrets_gia.py
+  pull_request:
+    paths:
+      - "tv-tang-*/*.yaml"
+      - "tv-tang-*/secrets.yaml.example"
+      - .github/workflows/esphome.yml
+      - .github/scripts/secrets_gia.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esphome-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ESPHOME_VERSION: "2026.7.4"
+
+jobs:
+  build:
+    name: ${{ matrix.config }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - tv-tang-1/remote-tv-t1.yaml
+          - tv-tang-2/remote-tv.yaml
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Cài ESPHome
+        run: pip install --quiet "esphome==${ESPHOME_VERSION}"
+      # Bộ biên dịch ESP8266 (PlatformIO) tải về lần đầu; giữ lại giữa các lần chạy.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/esphome
+          key: esphome-esp8266-${{ runner.os }}-${{ env.ESPHOME_VERSION }}
+      - name: Tạo secrets giả từ secrets.yaml.example
+        run: python .github/scripts/secrets_gia.py "$(dirname "${{ matrix.config }}")/secrets.yaml"
+      - name: esphome config
+        run: esphome config "${{ matrix.config }}" > config.out 2>&1 || { cat config.out; exit 1; }
+      - name: esphome compile
+        run: esphome compile "${{ matrix.config }}"
+      # ESPHome có lúc báo "Successfully compiled" mà không sinh firmware: kiểm có tệp thật.
+      - name: Kiểm có firmware
+        run: |
+          dir=$(dirname "${{ matrix.config }}")
+          bin=$(find "$dir/.esphome/build" -name 'firmware.bin' -size +100k | head -1)
+          test -n "$bin" || { echo "khong thay firmware.bin"; exit 1; }
+          ls -l "$bin"
